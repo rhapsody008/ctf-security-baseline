@@ -1,0 +1,47 @@
+{
+  "apiVersion": "constraints.gatekeeper.sh/v1beta1",
+  "kind": "CtfRequiredLabels",
+  "metadata": {
+    "labels": {
+      "ctf.nkp/scenario": "03",
+      "ctf.nkp/team": "1"
+    },
+    "name": "ctf-required-labels"
+  },
+  "spec": {
+    "enforcementAction": "deny",
+    "match": {
+      "excludedNamespaces": [
+        "kube-system",
+        "kommander",
+        "zy-all-in-one-workspace",
+        "ntnx-system"
+      ],
+      "kinds": [
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "kinds": [
+            "Deployment"
+          ]
+        }
+      ],
+      "namespaceSelector": {
+        "matchLabels": {
+          "kommander.d2iq.io/managed-by-kind": "Project"
+        }
+      },
+      "namespaces": [
+        "ctf-smoke"
+      ]
+    },
+    "parameters": {
+      "labels": [
+        {
+          "key": "cost-center"
+        }
+      ]
+    }
+  }
+}

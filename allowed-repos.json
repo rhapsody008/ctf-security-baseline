@@ -1,0 +1,55 @@
+{
+  "apiVersion": "constraints.gatekeeper.sh/v1beta1",
+  "kind": "CtfAllowedRepos",
+  "metadata": {
+    "labels": {
+      "ctf.nkp/scenario": "03",
+      "ctf.nkp/team": "1"
+    },
+    "name": "ctf-allowed-repos"
+  },
+  "spec": {
+    "enforcementAction": "deny",
+    "match": {
+      "excludedNamespaces": [
+        "kube-system",
+        "kommander",
+        "zy-all-in-one-workspace",
+        "ntnx-system"
+      ],
+      "kinds": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "kinds": [
+            "Pod"
+          ]
+        },
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "kinds": [
+            "Deployment",
+            "StatefulSet",
+            "DaemonSet"
+          ]
+        }
+      ],
+      "namespaceSelector": {
+        "matchLabels": {
+          "kommander.d2iq.io/managed-by-kind": "Project"
+        }
+      },
+      "namespaces": [
+        "ctf-smoke"
+      ]
+    },
+    "parameters": {
+      "repos": [
+        "registry.ntnxlab.local/"
+      ]
+    }
+  }
+}

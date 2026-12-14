@@ -1,0 +1,42 @@
+{
+  "apiVersion": "templates.gatekeeper.sh/v1",
+  "kind": "ConstraintTemplate",
+  "metadata": {
+    "labels": {
+      "ctf.nkp/scenario": "03",
+      "ctf.nkp/team": "1"
+    },
+    "name": "ctfallowedrepos"
+  },
+  "spec": {
+    "crd": {
+      "spec": {
+        "names": {
+          "kind": "CtfAllowedRepos",
+          "shortNames": [
+            "ctfallowedrepos"
+          ]
+        },
+        "validation": {
+          "openAPIV3Schema": {
+            "properties": {
+              "repos": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          }
+        }
+      }
+    },
+    "targets": [
+      {
+        "rego": "package ctfallowedrepos\n\n# The template, its package and its kind carry the scenario's own ctf prefix, so the\n# baseline never takes over the Gatekeeper library's cluster-scoped template of the same\n# purpose (whose CRD it shares with that library's constraints).\n\n# Pods carry their containers in spec.containers; Deployment, StatefulSet and DaemonSet\n# carry the pod template that creates them.\ncontainers[c] {\n  c := input.review.object.spec.containers[_]\n}\n\ncontainers[c] {\n  c := input.review.object.spec.template.spec.containers[_]\n}\n\nallowed(image) {\n  repo := input.parameters.repos[_]\n  startswith(image, repo)\n}\n\nviolation[{\"msg\": msg}] {\n  container := containers[_]\n  not allowed(container.image)\n  msg := sprintf(\"container <%v> pulls image <%v>, which is not from an allowed repo %v\", [container.name, container.image, input.parameters.repos])\n}\n",
+        "target": "admission.k8s.gatekeeper.sh"
+      }
+    ]
+  }
+}

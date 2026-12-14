@@ -1,0 +1,42 @@
+{
+  "apiVersion": "templates.gatekeeper.sh/v1",
+  "kind": "ConstraintTemplate",
+  "metadata": {
+    "labels": {
+      "ctf.nkp/scenario": "03",
+      "ctf.nkp/team": "1"
+    },
+    "name": "ctfrequiredresources"
+  },
+  "spec": {
+    "crd": {
+      "spec": {
+        "names": {
+          "kind": "CtfRequiredResources",
+          "shortNames": [
+            "ctfrequiredresources"
+          ]
+        },
+        "validation": {
+          "openAPIV3Schema": {
+            "properties": {
+              "limits": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          }
+        }
+      }
+    },
+    "targets": [
+      {
+        "rego": "package ctfrequiredresources\n\n# The template, its package and its kind carry the scenario's own ctf prefix, so the\n# baseline never takes over the Gatekeeper library's cluster-scoped template of the same\n# purpose (whose CRD it shares with that library's constraints).\n\n# Pods carry their containers in spec.containers; Deployment, StatefulSet and DaemonSet\n# carry the pod template that creates them.\ncontainers[c] {\n  c := input.review.object.spec.containers[_]\n}\n\ncontainers[c] {\n  c := input.review.object.spec.template.spec.containers[_]\n}\n\nviolation[{\"msg\": msg}] {\n  container := containers[_]\n  limit := input.parameters.limits[_]\n  not container.resources.limits[limit]\n  msg := sprintf(\"container <%v> is missing the %v limit\", [container.name, limit])\n}\n",
+        "target": "admission.k8s.gatekeeper.sh"
+      }
+    ]
+  }
+}

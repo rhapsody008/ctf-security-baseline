@@ -1,0 +1,50 @@
+{
+  "apiVersion": "templates.gatekeeper.sh/v1",
+  "kind": "ConstraintTemplate",
+  "metadata": {
+    "labels": {
+      "ctf.nkp/scenario": "03",
+      "ctf.nkp/team": "1"
+    },
+    "name": "ctfrequiredlabels"
+  },
+  "spec": {
+    "crd": {
+      "spec": {
+        "names": {
+          "kind": "CtfRequiredLabels",
+          "shortNames": [
+            "ctfrequiredlabels"
+          ]
+        },
+        "validation": {
+          "openAPIV3Schema": {
+            "properties": {
+              "labels": {
+                "items": {
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          }
+        }
+      }
+    },
+    "targets": [
+      {
+        "rego": "package ctfrequiredlabels\n\n# The template, its package and its kind carry the scenario's own ctf prefix, so the\n# baseline never takes over the Gatekeeper library's cluster-scoped template of the same\n# purpose (whose CRD it shares with that library's constraints).\n\n# The labels sit on the object itself, not on a pod template: the constraint only matches\n# Deployment, so the object the team edits in Git is the one that has to carry them.\nviolation[{\"msg\": msg}] {\n  provided := {label | input.review.object.metadata.labels[label]}\n  required := {label | label := input.parameters.labels[_].key}\n  missing := required - provided\n  count(missing) > 0\n  msg := sprintf(\"missing the required labels %v\", [missing])\n}\n",
+        "target": "admission.k8s.gatekeeper.sh"
+      }
+    ]
+  }
+}
